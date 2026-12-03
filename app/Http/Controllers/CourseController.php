@@ -15,9 +15,9 @@ class CourseController extends Controller
         $user = Auth::user();
 
         if ($user->role === 'admin') {
-            $courses = Course::all();
+            $courses = Course::latest()->get();
         } else {
-            $courses = $user->courses;
+            $courses = $user->courses()->latest()->get();
         }
 
         return view('courses.index', compact('courses'));
@@ -43,7 +43,8 @@ class CourseController extends Controller
 
         $validated['is_active'] = $request->boolean('is_active');
 
-        Auth::user()->courses()->create($validated);
+        // Create course for the logged-in user
+        $request->user()->courses()->create($validated);
 
         return redirect()
             ->route('courses.index')
@@ -53,7 +54,7 @@ class CourseController extends Controller
     // Show one course
     public function show(Course $course)
     {
-        $this->checkCourseAccess($course);
+        Gate::authorize('manage-course', $course);
 
         return view('courses.show', compact('course'));
     }
@@ -61,7 +62,7 @@ class CourseController extends Controller
     // Show edit form
     public function edit(Course $course)
     {
-        $this->checkCourseAccess($course);
+        Gate::authorize('manage-course', $course);
 
         return view('courses.edit', compact('course'));
     }
@@ -69,7 +70,7 @@ class CourseController extends Controller
     // Update course
     public function update(Request $request, Course $course)
     {
-        $this->checkCourseAccess($course);
+        Gate::authorize('manage-course', $course);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -92,22 +93,12 @@ class CourseController extends Controller
     // Delete course
     public function destroy(Course $course)
     {
-        $this->checkCourseAccess($course);
+        Gate::authorize('manage-course', $course);
 
         $course->delete();
 
         return redirect()
             ->route('courses.index')
             ->with('success', 'Course deleted successfully.');
-    }
-
-    // Check whether user owns course or is admin
-    private function checkCourseAccess(Course $course)
-    {
-        $user = Auth::user();
-
-        if ($user->role !== 'admin' && $course->user_id !== $user->id) {
-            abort(403, 'You are not allowed to manage this course.');
-        }
     }
 }
