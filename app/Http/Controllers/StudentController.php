@@ -8,10 +8,42 @@ use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
+    // Display student page
     public function index()
     {
-        return view('student.list', [
-            'students' => Student::all(),
+        return view('student.list');
+    }
+
+    // Search and return student data as JSON
+    public function data(Request $request)
+    {
+        $search = $request->input('search', '');
+        $page = max(1, (int) $request->input('page', 1));
+        $perPage = 5;
+
+        $query = Student::query();
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'LIKE', "%{$search}%")
+                  ->orWhere('email', 'LIKE', "%{$search}%");
+            });
+        }
+
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $lastPage);
+
+        $students = $query
+            ->latest()
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get();
+
+        return response()->json([
+            'students' => $students,
+            'current_page' => $page,
+            'last_page' => $lastPage,
         ]);
     }
 
@@ -22,7 +54,9 @@ class StudentController extends Controller
 
     public function store(Request $request)
     {
-        $student = Student::create($request->validate($this->rules()));
+        $student = Student::create(
+            $request->validate($this->rules())
+        );
 
         return redirect()
             ->route('students.index')
@@ -31,17 +65,19 @@ class StudentController extends Controller
 
     public function show(Student $student)
     {
-        return view('student.detail', ['student' => $student]);
+        return view('student.detail', compact('student'));
     }
 
     public function edit(Student $student)
     {
-        return view('student.edit', ['student' => $student]);
+        return view('student.edit', compact('student'));
     }
 
     public function update(Request $request, Student $student)
     {
-        $student->update($request->validate($this->rules($student)));
+        $student->update(
+            $request->validate($this->rules($student))
+        );
 
         return redirect()
             ->route('students.show', $student)
@@ -61,12 +97,14 @@ class StudentController extends Controller
     {
         return [
             'name' => 'required|string|max:255',
+
             'email' => [
                 'required',
                 'email',
                 'max:255',
                 Rule::unique('students')->ignore($student?->id),
             ],
+
             'phone' => 'required|string|max:20',
             'address' => 'nullable|string|max:500',
             'date_of_birth' => 'nullable|date',

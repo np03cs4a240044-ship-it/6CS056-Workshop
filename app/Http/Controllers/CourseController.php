@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
 {
-    // Show courses
+    // Display courses
     public function index()
     {
         $user = Auth::user();
@@ -20,16 +20,37 @@ class CourseController extends Controller
             $courses = $user->courses()->latest()->get();
         }
 
-        return view('courses.index', compact('courses'));
+        return view('courses.list', compact('courses'));
     }
 
-    // Show create course form
+    // Search courses
+    public function search(Request $request)
+    {
+        $search = $request->input('search', '');
+
+        $user = Auth::user();
+
+        if ($user->role === 'admin') {
+            $query = Course::query();
+        } else {
+            $query = $user->courses();
+        }
+
+        $courses = $query
+            ->where('name', 'LIKE', "%{$search}%")
+            ->latest()
+            ->get();
+
+        return response()->json($courses);
+    }
+
+    // Create course form
     public function create()
     {
         return view('courses.create');
     }
 
-    // Store a new course
+    // Store course
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -43,7 +64,6 @@ class CourseController extends Controller
 
         $validated['is_active'] = $request->boolean('is_active');
 
-        // Create course for the logged-in user
         $request->user()->courses()->create($validated);
 
         return redirect()
@@ -51,7 +71,7 @@ class CourseController extends Controller
             ->with('success', 'Course created successfully.');
     }
 
-    // Show one course
+    // Show course
     public function show(Course $course)
     {
         Gate::authorize('manage-course', $course);
@@ -59,7 +79,7 @@ class CourseController extends Controller
         return view('courses.show', compact('course'));
     }
 
-    // Show edit form
+    // Edit course
     public function edit(Course $course)
     {
         Gate::authorize('manage-course', $course);
