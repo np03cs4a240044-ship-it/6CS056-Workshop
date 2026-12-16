@@ -1,9 +1,35 @@
 <x-layouts.app title="Create Student">
-    <h1>Create Student</h1>
-    <form action="{{ route('students.store') }}" method="POST">
-        @csrf
-        <x-students.form :student="new \App\Models\Student()" />
-        <button type="submit" class="btn">Create Student</button>
-        <a href="{{ route('students.index') }}">Cancel</a>
-    </form>
+
+    <div class="max-w-3xl mx-auto">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8">
+
+            <h1 class="text-2xl font-bold text-gray-800 mb-6">
+                Create New Student
+            </h1>
+
+            <form action="{{ route('students.store') }}" method="POST" class="space-y-4">
+                @csrf
+
+                <x-students.form :student="new \App\Models\Student()" />
+
+                <div class="flex flex-wrap gap-3 pt-4">
+                    <button
+                        type="submit"
+                        class="bg-blue-600 text-white px-5 py-2 rounded-md hover:bg-blue-700 transition cursor-pointer"
+                    >
+                        Create Student
+                    </button>
+
+                    <a
+                        href="{{ route('students.index') }}"
+                        class="bg-gray-200 text-gray-700 px-5 py-2 rounded-md hover:bg-gray-300 transition"
+                    >
+                        Cancel
+                    </a>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
 </x-layouts.app>
